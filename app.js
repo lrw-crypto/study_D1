@@ -186,8 +186,14 @@ function scanCanned(text, part) {
   const seen = new Set();
   return hits.filter((h) => !seen.has(h.sentence) && seen.add(h.sentence)).sort((a, b) => a.at - b.at);
 }
-// 「第一次」「一張紙」不算數字；「八分鐘」「三次」「19.9」才算
-const hasNumber = (s) => /\d|([二兩三四五六七八九十百千]一?|半)(次|個|張|支|分|元|塊|天|週|小時|秒|人|頁|筆|句|杯|組|節|圈|遍|趟|箱|棒|首|根|公分|倍)/.test(s.replace(/第\s*[\d一二三四五六七八九十]+/g, ''));
+// 「第一次」「一張紙」「高二分組」「十分重要」不算數字；「八分鐘」「二十一次」「兩百份」「19.9」才算
+const UNITS = '次個張支分元塊天週周秒人頁筆句杯組節圈遍倍趟箱條片顆粒包盒袋瓶桶碗盤桌場份'; // 也可以接在「半」後面
+const MORE_UNITS = '位名項種件本篇題間家台臺首根棒隻雙枝把套堂道則部座幅輛刀';
+const LONG_UNITS = '小時|公[分尺斤里克升]|毫米|度(?!過|假)|門課|通電話';
+const NUMBER = new RegExp(`\\d|半(?:[${UNITS}]|${LONG_UNITS})|(?:[二兩三四五六七八九十百千]|萬(?!一))[一二兩三四五六七八九十百千萬]*[多幾餘來]?(?:[${UNITS}${MORE_UNITS}]|${LONG_UNITS})`);
+const NOT_NUMBER = new RegExp(`第\\s*[\\d一二三四五六七八九十百]+|(?:[高國][一二三]|[大專小][一二三四五六])(?!倍|${LONG_UNITS})|百分之?百|萬分(?!之)|三分鐘熱度`, 'g');
+const hasNumber = (s) => NUMBER.test(s.replace(NOT_NUMBER, '，')
+  .replace(/([二兩三四五六七八九十百]?)(十分(?!鐘|之)|四周)/g, (m, before) => (before ? m : '，')));
 const DETAIL = [
   ['數字', { test: hasNumber }],
   ['人物', /老師|師傅|同學|學長|學姊|學姐|學弟|學妹|社長|社員|組員|隊友|選手|教練|監評|評審|館員|外師|阿姨|叔叔|伯伯|客人|店長|老闆|同事|爸|媽|阿公|阿嬤|奶奶|爺爺|長輩|哥|姊|弟|妹/],
